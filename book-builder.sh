@@ -23,13 +23,13 @@ log() {
 	local flag="$1"; shift
 	stamp=$(date '+[%F %T]')
 	case $flag in
-		I) echo "$stamp - INFO: ${*}" >> "$log_filename" ;;
-		IF) echo "$stamp - INFO: Found - ${*}" >> "$log_filename" ;;
-		IC) echo "$stamp - INFO: Created - ${*}" >> "$log_filename" ;;
-		IP) echo "$stamp - INFO: Parsed - ${*}" >> "$log_filename" ;;
-		E) echo "$stamp - ERROR: ${*}" >> "$log_filename" ;;
-		ENF) echo "$stamp - ERROR: Not found - ${*}" >> "$log_filename" ;;
-		B) echo "$stamp - ${*}"  >> "$log_filename" ;;
+		I) echo "$stamp	[INFO]	${*}" >> "$log_filename" ;;
+		IF) echo "$stamp	[INFO]	Found - ${*}" >> "$log_filename" ;;
+		IC) echo "$stamp	[INFO]	Created - ${*}" >> "$log_filename" ;;
+		IP) echo "$stamp	[INFO]	Parsed - ${*}" >> "$log_filename" ;;
+		E) echo "$stamp	[ERROR]	${*}" >> "$log_filename" ;;
+		ENF) echo "$stamp	[ERROR]	Not found - ${*}" >> "$log_filename" ;;
+		B) echo "$stamp	[INFO]	${*}"  >> "$log_filename" ;;
 	esac
 }
 
