@@ -1,9 +1,3 @@
-> [!WARNING]
-> The script will fail if the file or directory name contains characters that ffpmeg does not like.
-> 
-> IE - ', ", `, Tab, &, #, * \, /, !
->
-
 # Table of Contents
 - [Overview](#overview)
 - [Getting Started](#getting-started)
@@ -40,11 +34,22 @@ Features:
 ```shell
 mbp16:~ user$ ./book-builder.sh
 
-   WTF Book Builder
+   WTF Book Builder v2.0
 
-   Syntax: book-builder.sh <path_to_folder>
+   Syntax: ${CYAN}${FULL_FILENAME} <path_to_folder>${NC}
 
-     <none>   Print this Help
+   Options:
+      -h, --help    Display this help message
+      -v, --verbose Enable verbose output
+
+   Description:
+      Converts folders containing MP3 files into M4B audiobooks with
+      embedded metadata, chapters, and cover art.
+
+   Requirements:
+      - ffmpeg
+      - ffprobe
+      - jq
 
 mbp16:~ user$ 
 ```
