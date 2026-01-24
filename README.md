@@ -53,9 +53,3 @@ mbp16:~ user$ ./book-builder.sh
 
 mbp16:~ user$ 
 ```
-
-# Future Plans
-- [ ] Check file and directory names for "bad" characters that ffmpeg will not like.
-- [ ] Add cleanup of old mp3 files after conversion is successful
-- [X] Create a better cleanup function
-- [X] Add cleanup of *.Dir.txt files
