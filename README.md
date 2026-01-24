@@ -36,7 +36,7 @@ mbp16:~ user$ ./book-builder.sh
 
    WTF Book Builder v2.0
 
-   Syntax: ${CYAN}${FULL_FILENAME} <path_to_folder>${NC}
+   Syntax: ${FULL_FILENAME} <path_to_folder>
 
    Options:
       -h, --help    Display this help message
