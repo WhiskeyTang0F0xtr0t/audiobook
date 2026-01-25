@@ -16,7 +16,7 @@ Features:
 - Add "Cover" to final file if cover.jpg or folder.jpg is found.
 - Combine all mp3s in a directory, sorted by name.
 - Convert combined mp3s into m4b file with found metadata.
-- Clean up temp files created after each book folder is processed.
+- Clean up temp files & directory created after each book folder is processed and base temp directory when all directories are processed.
 
 # Getting Started
 
@@ -33,7 +33,7 @@ studio:~ user$ ./book-builder.sh
 
    WTF Book Builder v2.0
 
-   Syntax: ${FULL_FILENAME} <path_to_folder>
+   Syntax: book-builder.sh <path_to_folder>
 
    Options:
       -h, --help    Display this help message
@@ -51,6 +51,7 @@ studio:~ user$ ./book-builder.sh
 studio:~ user$ 
 ```
 # Future Plans
+- [ ] Process m4a input files instead of skipping
 - [ ] Check file and directory names for "bad" characters that ffmpeg will not like.
 - [X] Add cleanup of old mp3 files after conversion is successful
 - [X] Create a better cleanup function
