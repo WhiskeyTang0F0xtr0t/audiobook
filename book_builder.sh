@@ -1,7 +1,7 @@
 #!/bin/bash
 
 ###################################### 
-# wtf-book-builder v2.0
+# wtf-book-builder v2.1
 #
 # Convert folders of mp3 files into M4B audiobooks with embedded metadata
 #
@@ -92,7 +92,7 @@ log_stream() {
 display_help() {
     cat <<EOF
 
-   WTF Book Builder v2.0
+   WTF Book Builder v2.1
 
    Syntax: ${CYAN}${FULL_FILENAME} <path_to_folder>${NC}
 
@@ -530,21 +530,23 @@ clean_up() {
     fi
 
     if find ${folder_path} \( -type f -name '*.mp3' -or -type f -name '*.sfv' -or -type f -name '*.nfo' \) -exec rm -v {} \; 1> /dev/null 2> >(log_stream) ; then
-      output T "Cleanup" "Source files"
-      log I "Cleanup: Source files"
+      output T "Cleanup" "Source files (mp3,sfv,nfo)"
+      log I "Cleanup: Source files  (mp3,sfv,nfo)"
     else
-      output C "Cleanup" "Source files"
-      log ENF "Cleanup: Source files"
+      output C "Cleanup" "Source files (mp3,sfv,nfo)"
+      log ENF "Cleanup: Source files  (mp3,sfv,nfo)"
       return 1
     fi
 
-    if rm -v ${cover_filename} 1> /dev/null 2> >(log_stream) ; then
-      output T "Cleanup" "${cover_filename}"
-      log I "Cleanup: ${cover_filename}"
-    else
-      output C "Cleanup" "${cover_filename}"
-      log ENF "Cleanup: ${cover_filename}"
-      return 1
+    if [[ -n "$cover_filename" ]]; then
+        if rm -v ${cover_filename} 1> /dev/null 2> >(log_stream) ; then
+          output T "Cleanup" "${cover_filename}"
+          log I "Cleanup: ${cover_filename}"
+        else
+          output C "Cleanup" "${cover_filename}"
+          log ENF "Cleanup: ${cover_filename}"
+          return 1
+        fi
     fi
 
 }
