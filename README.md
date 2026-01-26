@@ -31,7 +31,7 @@ Features:
 ```shell
 studio:~ user$ ./book-builder.sh
 
-   WTF Book Builder v2.0
+   WTF Book Builder v2.1
 
    Syntax: book-builder.sh <path_to_folder>
 
