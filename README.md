@@ -25,6 +25,7 @@ Features:
   - ffmpeg
   - ffprobe
   - jq
+  - bc
 - Folder(s) of audiobook mp3s
 
 # Usage
