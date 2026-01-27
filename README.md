@@ -5,24 +5,18 @@
 - [Future Plans](#future-plans)
 
 # Overview
-A script to convert directories of mp3 files to a single m4b per directory and add metadata.
-
-> [!WARNING]
-> The script will fail if the file or directory name contains characters that ffpmeg does not like.
-> 
-> IE - ', ", `, Tab, &, #, * \, /, !
->
+A bash script to convert directories of audio files(mp3/m4a) to a single m4b per directory and embed metadata.
 
 Features:
 - Parse .json file from [audiobookshelf](https://www.audiobookshelf.org) if it exsits in the directory.
 - If the ABS json file is not found
   - Pull tag data from the mp3 files if available.
   - Build chapter marker from mp3 file duration and tagging data.
-  - If metadata is not available, the final filename will use the enclosing directory's names
+  - If metadata is not available, the final filename will use the enclosing directory's name
 - Add "Cover" to final file if cover.jpg or folder.jpg is found.
-- Combine all mp3s in a directory, sorted by name.
-- Convert combined mp3s into m4b file with found metadata.
-- Clean up temp files & directory created after each book folder is processed and base temp directory when all directories are processed.
+- Combine all mp3 and/or m4a files in a directory, sorted by name, and encoded to AAC/64k m4a file.
+- Convert combined audio files to m4b file with found metadata.
+- Clean up temp files & directory(TEMP_DIR) created after each book folder(book_temp_dir) is processed and base temp directory when all directories are processed.
 
 # Getting Started
 
@@ -38,7 +32,7 @@ Features:
 ```shell
 studio:~ user$ ./book-builder.sh
 
-   WTF Book Builder v2.1
+   WTF Book Builder v2.5
 
    Syntax: book-builder.sh <path_to_folder>
 
@@ -58,8 +52,8 @@ studio:~ user$ ./book-builder.sh
 studio:~ user$ 
 ```
 # Future Plans
-- [ ] Process m4a input files instead of skipping
-- [ ] Check file and directory names for "bad" characters that ffmpeg will not like.
+- [X] Process m4a input files instead of skipping
+- [X] Check file and directory names for "bad" characters that ffmpeg will not like.
 - [X] Add cleanup of old mp3 files after conversion is successful
 - [X] Create a better cleanup function
-- [X] Add cleanup of *.Dir.txt files
+- [X] Add cleanup of temp files
