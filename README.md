@@ -7,6 +7,12 @@
 # Overview
 A script to convert directories of mp3 files to a single m4b per directory and add metadata.
 
+> [!WARNING]
+> The script will fail if the file or directory name contains characters that ffpmeg does not like.
+> 
+> IE - ', ", `, Tab, &, #, * \, /, !
+>
+
 Features:
 - Parse .json file from [audiobookshelf](https://www.audiobookshelf.org) if it exsits in the directory.
 - If the ABS json file is not found
@@ -25,13 +31,14 @@ Features:
   - ffmpeg
   - ffprobe
   - jq
+  - bc
 - Folder(s) of audiobook mp3s
 
 # Usage
 ```shell
 studio:~ user$ ./book-builder.sh
 
-   WTF Book Builder v2.0
+   WTF Book Builder v2.1
 
    Syntax: book-builder.sh <path_to_folder>
 
