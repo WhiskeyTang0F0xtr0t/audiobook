@@ -1,7 +1,7 @@
 #!/bin/bash
 
 ###################################### 
-# wtf-book-builder v2.1
+# wtf-book-builder v2.5
 #
 # Convert folders of mp3 files into M4B audiobooks with embedded metadata
 #
@@ -19,6 +19,7 @@ readonly FULL_FILENAME="$(basename -- "$0")"
 readonly SHORT_FILENAME="${FULL_FILENAME%.*}"
 readonly LOG_FILENAME="log-${SHORT_FILENAME}.log"
 readonly TEMP_DIR="${TMPDIR:-/tmp}/book-builder"
+readonly SCRIPT_VERSION="2.5"
 
 # Output colors
 readonly CYAN=$(tput setaf 6)
@@ -92,7 +93,7 @@ log_stream() {
 display_help() {
     cat <<EOF
 
-   WTF Book Builder v2.1
+   WTF Book Builder ${SCRIPT_VERSION}
 
    Syntax: ${CYAN}${FULL_FILENAME} <path_to_folder>${NC}
 
@@ -166,7 +167,7 @@ check_dependency() {
 #######################################
 # Use ffprobe to get tag data from mp3 file
 ####################################### 
-get_mp3_tag() {
+get_audio_tag() {
     local tag="$1"
     local file="$2"
     
@@ -183,14 +184,15 @@ get_duration() {
 }
 
 #######################################
-# Convert duration into m:ss.ss
+# Convert duration into hh:mm:ss (rounded up)
 ####################################### 
 convert_time() {
 awk -v secs="$1" '
 BEGIN {
-    minutes = int(secs / 60);
-    remaining_seconds = secs % 60;
-    printf "%d:%05.2f", minutes, remaining_seconds;
+  h = int(secs/3600);
+  m = int((secs-(h*3600))/60);
+  s = secs % 60;
+  printf "%02dh:%02dm:%02.0fs", h, m, s;
 }'
 }
 
@@ -198,34 +200,41 @@ BEGIN {
 # Process first mp3 file to get basic metadata info
 ####################################### 
 create_metadata_from_files() {
-  local md_file first_mp3
+  local first_audio
   
-  banner "Pulling metadata from mp3 file"
+  banner "Pulling metadata from audio file"
   
-  # Get first mp3 file
-  first_mp3=$(head -n1 "${mp3_file_list}" | awk -F"'" '{print $2}')
+  # Get first audio file
+  # first_audio=$(head -n1 "${audio_file_list}" | awk -F"'" '{print $2}')
+  first_audio=$(head -n1 "${audio_file_list}")
   
-  if [[ ! -f "${first_mp3}" ]]; then
-    output C "Metadata" "No MP3 files found"
+  if [[ ! -f "${first_audio}" ]]; then
+    output C "Metadata" "No audio files found"
+    log I "Audiotags: ${meta_file} updated"
     return 1
   fi
   
   # Pull tags from mp3 file
-  album=$(get_mp3_tag album "${first_mp3}")
-  subtitle=$(get_mp3_tag subtitle "${first_mp3}")
-  artist=$(get_mp3_tag artist "${first_mp3}")
-  composer=$(get_mp3_tag composer "${first_mp3}")
+  album=$(get_audio_tag album "${first_audio}")
+  subtitle=$(get_audio_tag subtitle "${first_audio}")
+  artist=$(get_audio_tag artist "${first_audio}")
+  composer=$(get_audio_tag composer "${first_audio}")
   genre="Audiobook"
-  date=$(get_mp3_tag date "${first_mp3}")
-  comment=$(get_mp3_tag comment "${first_mp3}")
-  description=$(get_mp3_tag description "${first_mp3}")
+  date=$(get_audio_tag date "${first_audio}")
+  comment=$(get_audio_tag comment "${first_audio}")
+  description=$(get_audio_tag description "${first_audio}")
   
+  # If the book name isn't in the tag, use $book_name
+  if [[ -z "${album}" ]]; then
+    album=${book_name}
+  fi
+
   # Display found tags
   output IY "title" "${album}"
   output IY "album" "${album}"
-  output IY "contentgroup" "${subtitle}"
-  output IY "artist" "${artist}"
-  output IY "composer" "${composer}"
+  output IY "contentgroup(Subtitle)" "${subtitle}"
+  output IY "artist(Author)" "${artist}"
+  output IY "composer(Narrator)" "${composer}"
   output IY "genre" "${genre}"
   output IY "date" "${date}"
   
@@ -244,40 +253,41 @@ comment=${comment}
 description=${description}
 EOF
 
-  output T "MP3tags" "$(basename "${meta_file}") updated"
-  log I "MP3tags: ${meta_file} updated"
+  output T "Audiotags" "$(basename "${meta_file}") updated"
+  log I "Audiotags: ${meta_file} updated"
 }
 
 #######################################
 # Process mp3 files to generate chapters based on duration
 ####################################### 
 create_chapters_from_files() {
-    local previous_seconds=0
-    local chapter_line filename file_duration end_time
-    
-    banner "Generating chapters from mp3 files"
-    
-    while IFS= read -r chapter_line; do
-      filename=$(basename "${chapter_line}")
-      chapter_line=$(echo "${chapter_line}" | awk -F"'" '{print $2}')
-              
-      file_duration=$(get_duration "${chapter_line}")
-      end_time=$(echo "${previous_seconds} + ${file_duration}" | bc -l)
+  local previous_seconds=0
+  local file_duration_total=0.0
+  local chapter_line filename file_duration end_time
   
-      output IY "createChapters" "$(basename "${chapter_line}") $(convert_time "${file_duration}")"
-      log I "createChapters: $(basename "${chapter_line}") $(convert_time "${file_duration}")"
-      
-      cat >> "${meta_file}" <<-EOF
+  banner "Generating chapters from mp3 files"
+  
+  while IFS= read -r chapter_line; do
+    filename=$(basename "${chapter_line}")
+            
+    file_duration=$(get_duration "${chapter_line}")
+    file_duration_total=$(echo "$file_duration_total + $file_duration" | bc)
+    
+    end_time=$(echo "${previous_seconds} + ${file_duration}" | bc -l)
+
+    output IY "createChapters" "$(basename "${chapter_line}") $(convert_time "${file_duration}")"
+    log I "createChapters: $(basename "${chapter_line}") $(convert_time "${file_duration}")"
+    
+    cat >> "${meta_file}" <<-EOF
 [CHAPTER]
 TIMEBASE=1/1
 START=${previous_seconds}
 END=${end_time}
-title=$(get_mp3_tag title "${chapter_line}")
+title=$(get_audio_tag title "${chapter_line}")
 EOF
-        
-      previous_seconds="${end_time}"
-    done < "${mp3_file_list}"
-    
+    previous_seconds="${end_time}"
+    done < "${audio_file_list}"
+    output I "createChapters" "Approximate duration - $(convert_time "${file_duration_total}")"
     output T "createChapters" "$(basename "${meta_file}") updated"
     log I "createChapters: ${meta_file} updated"
 }
@@ -316,7 +326,6 @@ date=${date}
 comment=${description}
 description=${description}
 EOF
-        
     # Add chapters
     jq -r '.chapters[] | "\(.start),\(.end),\(.title)"' "${metadata_json}" | \
     while IFS= read -r meta_line; do
@@ -360,95 +369,115 @@ check_for_cover() {
 }
 
 #######################################
-# Build list of mp3 files for book folder
+# Build list of audio files for book folder
 ####################################### 
 build_file_list() {
-    if [[ ! -d "${folder_path}" ]]; then
-      output C "mp3FileList" "Directory not found: ${folder_path}"
-      log E "mp3FileList: Directory not found: ${folder_path}"
-      return 1
-    fi
-    
-    find "${folder_path}" -type f -name "*.mp3" -print0 | \
-      sort -z | \
-      xargs -0 printf "file '%s'\n" > "${mp3_file_list}"
-    
-    if [[ -s "${mp3_file_list}" ]]; then
-      output T "mp3FileList" "$(basename "${mp3_file_list}")"
-      log IC "mp3FileList: ${mp3_file_list}"
-    else
-      output C "mp3FileList" "No MP3 files found"
-      log E "mp3FileList: No MP3 files found"
-      return 1
-    fi
+  if [[ ! -d "${folder_path}" ]]; then
+    output C "audioFileList" "Directory not found: ${folder_path}"
+    log E "audioFileList: Directory not found: ${folder_path}"
+    return 1
+  fi
+
+  # Find both mp3 and m4a files, sort them together
+  {
+      find "${folder_path}" -type f -name "*.mp3" -print0
+      find "${folder_path}" -type f -name "*.m4a" -print0
+  } | sort -z | tr '\0' '\n' > "${audio_file_list}"
+
+  # Escape audio file paths using printf
+  while IFS= read -r line; do
+    printf "file %q\n" "$line"
+  done < "${audio_file_list}" > "${ffmpeg_file_list}"
+
+  # Get a count of the found audio files
+  if [[ -s "${ffmpeg_file_list}" ]]; then
+    local file_count
+    file_count=$(wc -l < "${audio_file_list}" | awk '{print $1}')
+    output T "audioFileList" "$(basename "${audio_file_list}") (${file_count} files)"
+    log IC "audioFileList: ${audio_file_list} (${file_count} files)"
+  else
+    output C "audioFileList" "No MP3 or M4A files found"
+    log E "audioFileList: No MP3 or M4A files found"
+    return 1
+  fi
 }
 
 #######################################
-# Use ffmpeg to concatenate sorted mp3 files
+# Use ffmpeg to concatenate sorted audio files
 ####################################### 
-combine_mp3_files() {
+combine_audio_files() {
     local line_count single_file
     
-    output I "mp3Combine" "Source - $(basename "${mp3_file_list}")"
-    log I "mp3Combine: Source - ${mp3_file_list}"
-    output I "mp3Combine" "Target - $(basename "${mp3_combine}")"
-    log I "mp3Combine: Target - ${mp3_combine}"
+    output I "audioCombine" "Source - $(basename "${ffmpeg_file_list}")"
+    log I "audioCombine: Source - ${ffmpeg_file_list}"
+    output I "audioCombine" "Target - $(basename "${audio_combine}")"
+    log I "audioCombine: Target - ${audio_combine}"
     
-    line_count=$(wc -l < "${mp3_file_list}")
+    line_count=$(wc -l < "${audio_file_list}" | awk '{print $1}')
     
     if [[ "${line_count}" -gt 1 ]]; then
-      if ffmpeg -hide_banner -y -v quiet -stats -f concat -safe 0 -i "${mp3_file_list}" -c copy "${mp3_combine}" 2>&1 | log_stream; then
-        output T "mp3Combine" "$(basename "${mp3_combine}")"
-        log IC "mp3Combine: ${mp3_combine}"
+      # For mixed encoding formats or multiple file types, re-encode to ensure compatibility
+      if ffmpeg -hide_banner -y -v quiet -stats -f concat -safe 0 -i "${ffmpeg_file_list}" -c:a aac -b:a 64k -vn "${audio_combine}" | log_stream; then
+        output T "audioCombine" "$(basename "${audio_combine}")"
+        log IC "audioCombine: ${audio_combine}"
         
-        combine_duration=$(ffprobe -v quiet -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 -sexagesimal "${mp3_combine}")
-        output T "mp3Combine" "Duration - ${combine_duration}"
-        log IC "mp3Combine: Duration - ${combine_duration}"
+        combine_duration=$(ffprobe -v quiet -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 -sexagesimal "${audio_combine}")
+        output T "audioCombine" "Duration - ${combine_duration}"
+        log IC "audioCombine: Duration - ${combine_duration}"
       else
-        output C "mp3Combine" "Failed to combine MP3 files"
-        log E "mp3Combine: ${mp3_combine}"
+        output C "audioCombine" "Failed to combine audio files"
+        log E "audioCombine: ${audio_combine}"
         return 1
       fi
     else
-      output I "mp3Combine" "Single file - Cannot combine"
-      log I "mp3Combine: Single file - Cannot combine"
+      output I "audioCombine" "Single file - Using directly"
+      log I "audioCombine: Single file - Using directly"
       
-      single_file=$(head -n1 "${mp3_file_list}" | awk -F"'" '{print $2}')
-      mp3_combine="${single_file}"
+      single_file=$(head -n1 "${audio_file_list}")
+
+      # Check if it's already M4A format
+      if [[ "${single_file}" == *.m4a ]]; then
+          # Just copy it
+          cp "${single_file}" "${audio_combine}"
+      else
+          # Convert MP3 to M4A
+          ffmpeg -hide_banner -y -v quiet -stats -i "${single_file}" -c:a aac -b:a 64k -vn "${audio_combine}" | log_stream
+      fi
       
-      output T "mp3Combine" "$(basename "${mp3_combine}")"
-      log IC "mp3Combine: ${mp3_combine}"
+      output T "audioCombine" "$(basename "${audio_combine}")"
+      log IC "audioCombine: ${audio_combine}"
       
-      combine_duration=$(ffprobe -v quiet -show_entries format=duration \
-                        -of default=noprint_wrappers=1:nokey=1 -sexagesimal "${mp3_combine}")
-      output T "mp3Combine" "Duration - ${combine_duration}"
-      log IC "mp3Combine: Duration - ${combine_duration}"
+      combine_duration=$(ffprobe -v quiet -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 -sexagesimal "${audio_combine}")
+      output T "audioCombine" "Duration - ${combine_duration}"
+      log IC "audioCombine: Duration - ${combine_duration}"
     fi
 }
 
 #######################################
 # Convert concatenated mp3 file to m4a
 ####################################### 
-convert_mp4_file() {
-    output I "mp4Convert" "Source - $(basename "${mp3_combine}")"
-    log I "mp4Convert: Source - ${mp3_combine}"
-    output I "mp4Convert" "Target - $(basename "${m4b_convert_filename}")"
-    log I "mp4Convert: Target - ${m4b_convert_filename}"
+convert_final_audio() {
+    output I "audioConvert" "Source - $(basename "${audio_combine}")"
+    log I "audioConvert: Source - ${audio_combine}"
+    output I "audioConvert" "Target - $(basename "${m4b_convert_filename}")"
+    log I "audioConvert: Target - ${m4b_convert_filename}"
     
-    if [[ ! -f "${mp3_combine}" ]]; then
-      output C "mp4Convert" "Source file not found"
-      log E "mp4Convert: ${mp3_combine} not found"
+    if [[ ! -f "${audio_combine}" ]]; then
+      output C "audioConvert" "Source file not found"
+      log E "audioConvert: ${audio_combine} not found"
       return 1
     fi
-    
-    if ffmpeg -hide_banner -y -v quiet -stats -i "${mp3_combine}" -c:a aac -b:a 64k -vn "${m4b_convert_filename}"; then
-      output T "mp4Convert" "$(basename "${m4b_convert_filename}")"
-      log IC "mp4Convert: ${m4b_convert_filename}"
+
+    # Just copy since we already converted to M4A in combine step
+    if cp "${audio_combine}" "${m4b_convert_filename}"; then
+        output T "audioConvert" "$(basename "${m4b_convert_filename}")"
+        log IC "audioConvert: ${m4b_convert_filename}"
     else
-      output C "mp4Convert" "Conversion failed"
-      log E "mp4Convert: ${m4b_convert_filename}"
-      return 1
+        output C "audioConvert" "Conversion failed"
+        log E "audioConvert: ${m4b_convert_filename}"
+        return 1
     fi
+
 }
 
 #######################################
@@ -520,7 +549,7 @@ copy_m4b() {
 ####################################### 
 clean_up() {
 
-    if rm -R ${book_temp_dir} 1> /dev/null 2> >(log_stream) ; then
+    if rm -R "${book_temp_dir}" 1> /dev/null 2> >(log_stream) ; then
       output T "Cleanup" "${book_temp_dir}"
       log I "Cleanup: ${book_temp_dir}"
     else
@@ -529,7 +558,7 @@ clean_up() {
       return 1
     fi
 
-    if find ${folder_path} \( -type f -name '*.mp3' -or -type f -name '*.sfv' -or -type f -name '*.nfo' \) -exec rm -v {} \; 1> /dev/null 2> >(log_stream) ; then
+    if find "${folder_path}" \( -type f -name '*.mp3' -or -type f -name '*.sfv' -or -type f -name '*.nfo' \) -exec rm -v {} \; 1> /dev/null 2> >(log_stream) ; then
       output T "Cleanup" "Source files (mp3,sfv,nfo)"
       log I "Cleanup: Source files  (mp3,sfv,nfo)"
     else
@@ -539,7 +568,7 @@ clean_up() {
     fi
 
     if [[ -n "$cover_filename" ]]; then
-        if rm -v ${cover_filename} 1> /dev/null 2> >(log_stream) ; then
+        if rm -v "${cover_filename}" 1> /dev/null 2> >(log_stream) ; then
           output T "Cleanup" "${cover_filename}"
           log I "Cleanup: ${cover_filename}"
         else
@@ -564,11 +593,13 @@ process_books() {
     mkdir -p "${book_temp_dir}"
     
     # Output files in temp directory
-    mp3_file_list="${book_temp_dir}/${book_name}.files.txt"
+    audio_file_list="${book_temp_dir}/${book_name}.files.txt"
+    ffmpeg_file_list="${book_temp_dir}/${book_name}.ffmpeg.txt"
     meta_file="${book_temp_dir}/${book_name}.meta"
-    mp3_combine="${book_temp_dir}/${book_name}.combine.mp3"
+    audio_combine="${book_temp_dir}/${book_name}.combine.m4a"
     m4b_convert_filename="${book_temp_dir}/${book_name}.converted.m4a"
-    
+    m4b_filename=""
+
     banner "Starting conversion for: ${CYAN}${folder_path}${NC}"
     
     banner "Building File List.."
@@ -580,11 +611,11 @@ process_books() {
     banner "Generating metadata for ffmpeg.."
     create_metadata || return 1
     
-    banner "Combining MP3 files.."
-    combine_mp3_files || return 1
+    banner "Combining audio files.."
+    combine_audio_files || return 1
     
-    banner "Converting to MP4.."
-    convert_mp4_file || return 1
+    banner "Converting to M4B.."
+    convert_final_audio || return 1
     
     banner "Adding metadata to file.."
     add_metadata || return 1
@@ -600,34 +631,40 @@ process_books() {
 # Process base directory passed to script
 ####################################### 
 process_dirs() {
+    banner "${FULL_FILENAME} : v${SCRIPT_VERSION}"
     check_dependency
     raw_path="${1}"
     input_path=$(cd "$raw_path" && pwd)
     clean_dirs_file="${TEMP_DIR}/cleanDirs.txt"
     local clean_dir_count
-    
+
     mkdir -p "${TEMP_DIR}"
-    
+
     # Clear old log
     : > "${LOG_FILENAME}"
-    
+
+    banner "Temporary Directory: ${TEMP_DIR}"
     banner "Processing Input Path: ${input_path}"
     
     find "${input_path}" -type d | while IFS= read -r dir; do
-      if ls "${dir}"/*.mp3 >/dev/null 2>&1 && ! ls "${dir}"/*.m4b >/dev/null 2>&1; then
+      if (ls "${dir}"/*.mp3 >/dev/null 2>&1 || ls "${dir}"/*.m4a >/dev/null 2>&1) && ! ls "${dir}"/*.m4b >/dev/null 2>&1; then
         echo "${dir}"
       fi
     done > "${clean_dirs_file}"
     
-    clean_dir_count=$(wc -l < "${clean_dirs_file}")
+    clean_dir_count=$(wc -l < "${clean_dirs_file}" | awk '{print $1}')
     
     if [[ "${clean_dir_count}" -gt 0 ]]; then
-      banner "Book directories to be processed: ${clean_dir_count}"
-      
+      banner "Book directories to be processed:${NC} ${clean_dir_count}"
+
       IFS=$'\n'
   		for path in $(cat "$clean_dirs_file"); do	
   			banner "Processing directory: ${path}"
-  			process_books "$path"
+        if ! process_books "$path"; then
+          banner "${RED}Failed to process: ${path}"
+          # output C "Error" "Failed to process: ${path}"
+          log E "Failed to process: ${path}"
+        fi
   		done
   		unset IFS
   
