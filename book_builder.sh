@@ -1,7 +1,7 @@
 #!/bin/bash
 
 ###################################### 
-# wtf-book-builder v2.5
+# wtf-book-builder v2.6
 #
 # Convert folders of mp3 files into M4B audiobooks with embedded metadata
 #
@@ -19,7 +19,7 @@ readonly FULL_FILENAME="$(basename -- "$0")"
 readonly SHORT_FILENAME="${FULL_FILENAME%.*}"
 readonly LOG_FILENAME="log-${SHORT_FILENAME}.log"
 readonly TEMP_DIR="${TMPDIR:-/tmp}/book-builder"
-readonly SCRIPT_VERSION="2.5"
+readonly SCRIPT_VERSION="2.6"
 
 # Output colors
 readonly CYAN=$(tput setaf 6)
@@ -600,7 +600,7 @@ process_books() {
     m4b_convert_filename="${book_temp_dir}/${book_name}.converted.m4a"
     m4b_filename=""
 
-    banner "Starting conversion for: ${CYAN}${folder_path}${NC}"
+    banner "Starting conversion for: ${CYAN}$(basename "${folder_path}")${NC}"
     
     banner "Building File List.."
     build_file_list || return 1
@@ -659,7 +659,7 @@ process_dirs() {
 
       IFS=$'\n'
   		for path in $(cat "$clean_dirs_file"); do	
-  			banner "Processing directory: ${path}"
+  			banner "Processing directory: $(basename "${path}")"
         if ! process_books "$path"; then
           banner "${RED}Failed to process: ${path}"
           # output C "Error" "Failed to process: ${path}"
