@@ -14,8 +14,8 @@ Features:
   - Build chapter marker from mp3 file duration and tagging data.
   - If metadata is not available, the final filename will use the enclosing directory's name
 - Add "Cover" to final file if cover.jpg or folder.jpg is found.
-- Combine all mp3 and/or m4a files in a directory, sorted by name, and encoded to AAC/64k m4a file.
-- Convert combined audio files to m4b file with found metadata.
+- Combine all mp3 and/or m4a files in a directory, sorted by name, and encode to AAC/64k m4a file.
+- Convert combined audio files to m4b file and embed found metadata.
 - Clean up temp files & directory(TEMP_DIR) created after each book folder(book_temp_dir) is processed and base temp directory when all directories are processed.
 
 # Getting Started
@@ -26,13 +26,13 @@ Features:
   - ffprobe
   - jq
   - bc
-- Folder(s) of audiobook mp3s
+- Folder(s) containing mp3 or m4a files
 
 # Usage
 ```shell
 studio:~ user$ ./book-builder.sh
 
-   WTF Book Builder v2.5
+   WTF Book Builder v2.6
 
    Syntax: book-builder.sh <path_to_folder>
 
