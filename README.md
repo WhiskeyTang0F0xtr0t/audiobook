@@ -49,13 +49,13 @@ chmod +x book_builder.sh
 Scans each path recursively for directories containing MP3 or M4A files that do not yet have a `.m4b`. Converts each one.
 
 ```shell
-./book_builder.sh /Volumes/Audiobooks/Terry\ Mancour
+./book_builder.sh /Volumes/Audiobooks/Author\ 1
 ```
 
 Multiple paths are supported:
 
 ```shell
-./book_builder.sh /Volumes/Audiobooks/Terry\ Mancour /Volumes/Audiobooks/Morgan\ Rhodes
+./book_builder.sh /Volumes/Audiobooks/Author\ 1 /Volumes/Audiobooks/Author\ 2
 ```
 
 ### Embed-only mode
@@ -63,7 +63,7 @@ Multiple paths are supported:
 Scans each path for directories that already contain a `.m4b` **and** a `metadata.json`. Re-embeds tags, chapters, and cover art without re-encoding the audio. Fast — stream copy only.
 
 ```shell
-./book_builder.sh --embed-only /Volumes/Audiobooks/Terry\ Mancour
+./book_builder.sh --embed-only /Volumes/Audiobooks/Author\ 1
 ```
 
 ### Options
@@ -87,11 +87,11 @@ Scans each path for directories that already contain a `.m4b` **and** a `metadat
    ✓  ffprobe:              /usr/local/bin/ffprobe
    ✓  jq:                   /usr/bin/jq
 
-   ── scanning /Volumes/Audiobooks/Terry Mancour
+   ── scanning /Volumes/Audiobooks/Author\ 1
    ·  found:                12 book directories
 
    ── Book 1 of 12 ──────────────────────────────
-   Terry Mancour - Spellmonger
+   Author 1 - Title
 
    ✓  file list:            1 file(s) found
    ✓  cover:                cover.jpg
@@ -99,8 +99,8 @@ Scans each path for directories that already contain a `.m4b` **and** a `metadat
    ·  audio:                1 file(s)  ·  ~18h 22m 39s
    ⠸  converting            [████████████░░░░░░░░░░░░░░░░]  44%  412MB  18.4x
    ✓  converting:           1 Spellmonger.combine.m4a  ·  18:22:38
-   ✓  muxing:               Terry Mancour - Spellmonger.m4b  ·  cover embedded
-   ✓  copy:                 Terry Mancour - Spellmonger.m4b → 1 Spellmonger
+   ✓  muxing:               Author 1 - Title.m4b  ·  cover embedded
+   ✓  copy:                 Author 1 - Title.m4b → 1 Title
    ✓  cleanup:              done
 
    ── run summary ───────────────────────────────
