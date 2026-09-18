@@ -186,6 +186,11 @@ Dashboard mode, three books encoding in parallel:
 
 ## Changelog
 
+### v4.1
+- Fixed the dashboard's "active" count under-reporting (even showing 0) whenever there were more books than `--jobs` slots — it was computing `slots − queued` instead of `dispatched − completed`
+- Fixed each book's "completed" time (dashboard, `--verbose`, and now the log) showing how long the *whole run* had been going instead of how long that book itself took — misleading with `--jobs` > 1, where a book finishing late in a long run looked like it alone took the whole run's length. Each book's completion time is now logged too (`completed: <path> in <time>`), not just shown on screen
+- Ran a full ShellCheck pass and fixed the two real findings: `--verbose` scan output could mis-trim a library path in its display if the path contained glob characters (`*`, `?`, `[`), and a leftover unused variable in chapter-building
+
 ### v4.0
 - **New modes**: `--combine-m4b` (merge multi-part `.m4b` books using `metadata.json` chapters), `--scan` (read-only survey of what every mode would find), `--dry-run` (preview file counts/duration/metadata status without touching anything), `--benchmark` (measure real throughput across parallel job counts and recommend the best `--jobs`)
 - **Parallel processing**: `--jobs N` runs N books at once with a live per-slot dashboard (progress bar, size, speed per book), plus `--load-limit` to throttle new jobs under system load

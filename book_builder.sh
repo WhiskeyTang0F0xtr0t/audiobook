@@ -1,7 +1,7 @@
 #!/bin/bash
 
 ######################################
-# wtf-book-builder v4.0
+# wtf-book-builder v4.1
 #
 # Convert folders of mp3/m4a files into M4B audiobooks with embedded metadata,
 # embed ABS metadata.json into existing M4B files (--embed-only),
@@ -20,7 +20,7 @@ readonly DEPENDENCY_LIST=("ffmpeg" "ffprobe" "jq")
 readonly FULL_FILENAME="$(basename -- "$0")"
 readonly SHORT_FILENAME="${FULL_FILENAME%.*}"
 readonly TEMP_DIR="${TMPDIR:-/tmp}/book-builder"
-readonly SCRIPT_VERSION="4.0"
+readonly SCRIPT_VERSION="4.1"
 
 LOG_FILENAME=""
 MODE="convert"
@@ -489,7 +489,12 @@ draw_dashboard() {
   local fail_note=""
   [[ "${books_fail}" -gt 0 ]] && \
     fail_note="  ${C_RED}✗ ${books_fail} failed${C_RESET}"
-  local active=$(( slot_count - queued ))
+  # active = dispatched-so-far minus completed-so-far. (slot_count - queued
+  # looks intuitive but is wrong whenever there are more books than slots:
+  # it conflates "unused slots" with "queued books", so it undercounts —
+  # e.g. 23 books / 6 slots / 9 done / 8 queued incorrectly showed 0 active
+  # instead of 6.)
+  local active=$(( (books_total - queued) - books_ok - books_fail ))
   [[ "${active}" -lt 0 ]] && active=0
   printf "\r\e[K   ${C_DIM}%d active · %d queued · ✓ %d of %d · %s%b${C_RESET}\n" \
     "${active}" "${queued}" "${books_ok}" "${books_total}" \
@@ -588,9 +593,20 @@ run_dispatcher() {
         local slot_pid; slot_pid=$(cat "${TEMP_DIR}/slot_${s}.pid" 2>/dev/null || echo "")
         rm -f "${result_file}" "${TEMP_DIR}/slot_${s}.progress" 2>/dev/null || true
 
+        # Per-book elapsed, not the whole run's — books run concurrently, so
+        # "time since RUN_START_TIME" makes a book that just happened to
+        # finish late in a long run look like it took the whole run's length.
+        local slot_start; slot_start=$(cat "${TEMP_DIR}/slot_${s}.start" 2>/dev/null || echo "")
+        local book_elapsed_str
+        if [[ -n "${slot_start}" ]]; then
+          book_elapsed_str=$(format_mmss $(( $(date +%s) - slot_start )))
+        else
+          book_elapsed_str="${elapsed_str}"
+        fi
+
         if [[ "${result}" == "ok" ]]; then
           books_ok=$(( books_ok+1 )); BOOKS_OK=$(( BOOKS_OK+1 ))
-          echo "done_ok|${elapsed_str}|0" > \
+          echo "done_ok|${book_elapsed_str}|0" > \
             "${TEMP_DIR}/slot_${s}.stage" 2>/dev/null || true
         else
           books_fail=$(( books_fail+1 )); BOOKS_FAIL=$(( BOOKS_FAIL+1 ))
@@ -601,6 +617,7 @@ run_dispatcher() {
         [[ -n "${slot_pid}" ]] && wait "${slot_pid}" 2>/dev/null || true
         echo "1" > "${TEMP_DIR}/slot_${s}.free"
         echo ""  > "${TEMP_DIR}/slot_${s}.pid"
+        rm -f "${TEMP_DIR}/slot_${s}.start" 2>/dev/null || true
         active_slots=$(( active_slots-1 ))
       fi
     done
@@ -625,6 +642,7 @@ run_dispatcher() {
         local seed_title; seed_title=$(basename "${path}")
         echo "${seed_title}||||" > "${TEMP_DIR}/slot_${s}.line1"
         echo "0" > "${TEMP_DIR}/slot_${s}.free"
+        date +%s > "${TEMP_DIR}/slot_${s}.start" 2>/dev/null || true
         active_slots=$(( active_slots+1 ))
 
         ( run_worker "${s}" "${path}" ) &
@@ -656,7 +674,7 @@ run_dispatcher() {
     "0" "${elapsed_str}"
   printf "\n"
 
-  rm -f "${TEMP_DIR}"/slot_*.{free,pid,line1,stage} 2>/dev/null || true
+  rm -f "${TEMP_DIR}"/slot_*.{free,pid,line1,stage,start} 2>/dev/null || true
 }
 
 #######################################
@@ -1053,7 +1071,6 @@ EOF
 create_chapters_from_files() {
   local previous_seconds=0 file_duration_total=0.0
   local chapter_count=0
-  local total_files; total_files=$(wc -l < "${audio_file_list}" | tr -d ' ')
   local chapter_line file_duration end_time chapter_title
 
   while IFS= read -r chapter_line; do
@@ -1375,6 +1392,7 @@ find_existing_m4b() {
 # Process a single book directory
 #######################################
 process_books() {
+  local book_start_ts; book_start_ts=$(date +%s)
   folder_path="${1}"
   book_name=$(basename "${folder_path}")
   book_name="${book_name//[\"\']/}"
@@ -1445,10 +1463,14 @@ process_books() {
     return 1
   fi
 
-  # Mark slot done_ok with elapsed time
-  local elapsed_s=$(( $(date +%s) - RUN_START_TIME ))
+  # Mark slot done_ok with this book's own elapsed time (not the whole
+  # run's — books can run concurrently, so "time since RUN_START_TIME"
+  # makes a book that just happened to finish late in a long run look
+  # like it took the whole run's length).
+  local elapsed_s=$(( $(date +%s) - book_start_ts ))
   local elapsed_str; elapsed_str=$(format_mmss "${elapsed_s}")
   slot_set_stage "done_ok" "${elapsed_str}" "0"
+  log I "completed: ${folder_path} in ${elapsed_str}"
 
   if [[ "${VERBOSE}" == true ]]; then
     printf "   %b  ${C_BOLD}%-20s${C_RESET} %b%s%b\n" \
@@ -1498,7 +1520,7 @@ print_scan_category() {
     "${icon}" "${label}" "${colour}" "${count}" "${C_RESET}" "${desc}"
   if [[ "${VERBOSE}" == true ]] && [[ "${#paths[@]}" -gt 0 ]]; then
     while IFS= read -r p; do
-      printf "   ${C_DIM}       %s${C_RESET}\n" "${p#${input_path}/}"
+      printf "   ${C_DIM}       %s${C_RESET}\n" "${p#"${input_path}"/}"
     done < <(printf "%s\n" "${paths[@]}" | sort)
   fi
 }
