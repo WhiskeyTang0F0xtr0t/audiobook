@@ -14,6 +14,7 @@
   - [Verbose mode](#verbose-mode)
   - [Options reference](#options-reference)
 - [Example output](#example-output)
+- [AI disclosure](#ai-disclosure)
 - [Changelog](#changelog)
 
 ## Overview
@@ -184,7 +185,14 @@ Dashboard mode, three books encoding in parallel:
    ·  log:                  log-book_builder-20260917-102249.log
 ```
 
+## AI disclosure
+
+This project follows the [ai-disclosure convention](https://github.com/ggfevans/ai-disclosure). See [AI_DISCLOSURE.md](./AI_DISCLOSURE.md) for details; the script also carries an `SPDX-AI-Disclosure` header.
+
 ## Changelog
+
+### v4.1.1
+- Added AI disclosure: `SPDX-AI-*` header in the script, an `AI_DISCLOSURE.md` file, and this README section. No functional changes.
 
 ### v4.1
 - Fixed the dashboard's "active" count under-reporting (even showing 0) whenever there were more books than `--jobs` slots — it was computing `slots − queued` instead of `dispatched − completed`

@@ -1,7 +1,13 @@
 #!/bin/bash
 
 ######################################
-# wtf-book-builder v4.1
+# wtf-book-builder v4.1.1
+#
+# SPDX-AI-Disclosure: ai-generated
+# SPDX-AI-Model: claude-sonnet
+# SPDX-AI-Provider: Anthropic
+# SPDX-AI-Scope: Dashboard UI and parallel --jobs/job-control code (v4.0) largely written by Claude Sonnet; v4.1 fixes AI-assisted. All prompted, reviewed and tested by hand. Remaining logic hand-written.
+# SPDX-AI-Date: 2026-09-18
 #
 # Convert folders of mp3/m4a files into M4B audiobooks with embedded metadata,
 # embed ABS metadata.json into existing M4B files (--embed-only),
@@ -20,7 +26,7 @@ readonly DEPENDENCY_LIST=("ffmpeg" "ffprobe" "jq")
 readonly FULL_FILENAME="$(basename -- "$0")"
 readonly SHORT_FILENAME="${FULL_FILENAME%.*}"
 readonly TEMP_DIR="${TMPDIR:-/tmp}/book-builder"
-readonly SCRIPT_VERSION="4.1"
+readonly SCRIPT_VERSION="4.1.1"
 
 LOG_FILENAME=""
 MODE="convert"
