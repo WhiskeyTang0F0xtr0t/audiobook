@@ -191,6 +191,9 @@ This project follows the [ai-disclosure convention](https://github.com/ggfevans/
 
 ## Changelog
 
+### v4.1.2
+- Fixed source files being combined out of order when filenames use unpadded numbers (`Chapter 10` sorted before `Chapter 2`) — file lists now use natural/version sort (`sort -V`), for mp3/m4a conversion and for `.m4b` part combining
+
 ### v4.1.1
 - Added AI disclosure: `SPDX-AI-*` header in the script, an `AI_DISCLOSURE.md` file, and this README section. No functional changes.
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 
 ######################################
-# wtf-book-builder v4.1.1
+# wtf-book-builder v4.1.2
 #
 # SPDX-AI-Disclosure: ai-generated
 # SPDX-AI-Model: claude-sonnet
@@ -26,7 +26,7 @@ readonly DEPENDENCY_LIST=("ffmpeg" "ffprobe" "jq")
 readonly FULL_FILENAME="$(basename -- "$0")"
 readonly SHORT_FILENAME="${FULL_FILENAME%.*}"
 readonly TEMP_DIR="${TMPDIR:-/tmp}/book-builder"
-readonly SCRIPT_VERSION="4.1.1"
+readonly SCRIPT_VERSION="4.1.2"
 
 LOG_FILENAME=""
 MODE="convert"
@@ -962,11 +962,13 @@ build_file_list() {
 
   if [[ "${MODE}" == "combine" ]] || [[ "${MODE}" == "embed" ]]; then
     find "${folder_path}" -maxdepth 1 -type f -name "*.m4b" ! -name '._*' -print0 \
-      | sort -z | tr '\0' '\n' > "${audio_file_list}"
+      | sort -zV | tr '\0' '\n' > "${audio_file_list}"
   else
+    # -V = natural/version sort, so unpadded numbers order correctly
+    # (Chapter 2 before Chapter 10); plain lexical sort gives 1, 10, 2.
     { find "${folder_path}" -maxdepth 1 -type f -name "*.mp3" ! -name '._*' -print0
       find "${folder_path}" -maxdepth 1 -type f -name "*.m4a" ! -name '._*' -print0
-    } | sort -z | tr '\0' '\n' > "${audio_file_list}"
+    } | sort -zV | tr '\0' '\n' > "${audio_file_list}"
   fi
 
   # A filename containing a literal embedded newline byte (rare, but real —
